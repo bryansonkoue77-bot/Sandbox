@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" charset="UTF-8">
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>5-minutes Bus Dash 3D</title>
+</head>
+<body>
+<!-- WELCOME PAGE -->
+ <div id="WelcomeScreen">
+    <div class="Welcome-card">
+        <h1>5-Minutes Bus Dash</h1>
+        <p class="subtitle"> It's 08:55 AM. Pack your bag, survive the street, catch the exam bus! </p>
+        <div class="selection-title">1. Choose your student</div>
+        <div class="char-grid">
+            <div class="char-option selected" onclick="selectCharacter(0, this)">
+                <span class="char-emoji">😩</span>
+                <span class="char-name">Freshman</span>
+                <span class="char-perk">Balanced</span>
+            </div>
+            <div class="char-option" onclick="selectCharacter(1, this)">
+                <span class="char-emoji">😎</span>
+                <span class="char-name">Engineer</span>
+                <span class="char-perk">+15% speed</span>
+        </div>
+        <div class="char-option" onclick="selectCharacter(2, this)">
+            <span class="char-emoji">🛌</span>
+            <span class="char-name">pajama Pro</span>
+            <span class="char-perk">Pure Style</span>
+
+        </div>
+    </div>
+    <div class="selection-title">2. Game settings</div>
+    <div class="settings-box">
+        <div class="setting-row">
+            <span> Sound Effects</span>
+            <button id="soundToggle" class="toggle-btn" onclick="toggleSound()">ON</button>
+
+        </div>
+        <div class="setting-row">
+            <span>Difficulty</span>
+            <select id="difficultySelect">
+                <option value="chill">Chill (6 Mins)</option>
+                <option value="normal" selected>Normal (5 Mins)</option>
+                <option value="panic">Panic! (3.5 mins)</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">START DASH</button>
+
+    </div>
+
+ </div>
+
+
+
+</body>
+
+
+
+
+</html>
