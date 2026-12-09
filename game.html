@@ -15,13 +15,13 @@
  </div>
 
  <div id="banner"> You woke up late! Grab your 4 items and reach the door</div>
- <div id="hint">Stage 1: Use arrow keys or WASD to run around and pick up the items </div> 
+ <div id="hint"><b>Stage 1:</b> Use arrow keys or WASD to run around and pick up the items </div> 
  <div id="grandmaPopup" class="popup">
     <h2>Grandma crossing!</h2>
     <p>A grandma is slowly crossing the street with heavy grocery bag </p>
  <div class="btn-row"> 
     <button class="action good" onclick="handleGrandma(true)">Help Her (+Speed Boost!)</button>
-    <botton class="action" onclick="handleGrandma(false)"> Rush Past (Risky!)</botton>
+    <button class="action" onclick="handleGrandma(false)"> Rush Past (Risky!)</button>
 
  </div>
 </div>
@@ -29,9 +29,10 @@
 <div id="endPopup" class="popup">
     <h2 id="endTitle">Result</h2>
     <p id="endMsg">Message</p>
-    <button class="good" onclick="window.location.href='index.html'">Back to Menu</button>
+    <button class=" action good" onclick="window.location.href='index.html'">Back to Menu</button>
 </div>
-<script src="https://cloudflare.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="game.js"></script>
  </body>
 </html>
+<!-- the next step is to design and insert a player to the 3d room-->
