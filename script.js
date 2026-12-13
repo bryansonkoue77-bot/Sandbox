@@ -4,7 +4,7 @@ let soundEnabled = true;
 function selectCharacter(index, element){
     selectedCharIndex = index;
     document.querySelectorAll(".char-option").forEach((card) => {
-        card.classlist.remove("selected");
+        card.classList.remove("selected");
     });
     element.classList.add("selected");
 }
@@ -19,17 +19,13 @@ function toggleSound(){
 
 function startGame(){
     //set timer based on difficulty
-    const diff = document.getElementById("diifficultySelect").value;
+    const difficulty = document.getElementById("difficultySelect").value;
 
     // save the player's choices in the browser so game.html can read them
     localStorage.setItem("busDash_char", selectedCharIndex);
     localStorage.setItem("busDash_diff", difficulty);
     localStorage.setItem("busDash_sound", soundEnabled);
 
-
-    if (diff === "chill" ) timeleft = 360;
-    else if (diff === "panic") timeleft = 210;
-    else timeleft = 300;
 //navigate to the seperate gameplay page
 
     window.location.href = "game.html";

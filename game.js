@@ -116,7 +116,7 @@ const exitDoor = makeBox(0.35, 2.8, 1.6,  0x06d6a0, 5.8, 1.4, -1.2, roomGroup);
 makeBox(0.15, 0.15, 0.3,  0xffd166, 5.8, 1.35, -0.6, roomGroup);
 const doorLabel = makeLabel("EXIT DOOR", 5.2, 3.2, -1.2);
 
-//custom 3D scgool items--
+//custom 3D school items--
 
 function createBackpackMesh(){
     const g = new THREE.Group();
@@ -175,10 +175,183 @@ collectibles.forEach((item) => {
     item.label = makeLabel(item.name, item.mesh.position.x, 1.85, item.mesh.position.z);
 });
 
+//----Load selected player from the welcome page----
+
+const savedCharIndex = parseInt(localStorage.getItem("busDash_char") || "0", 10);
+const characters = [
+    { name: "Freshman", shirt: 0x3a86ff, pants: 0xfef12f, speedBonus: 1.0},
+    { name: "Engineer", shirt: 0xe63946, pants: 0x2b2d42, speedBonus: 1.5},
+    { name: "Pajama Pro", shirt: 0x9b5de5, pants: 0x9b5de5, speedBonus: 1.05}
+
+];
+
+const sel = characters[savedCharIndex] || characters[0];
+
+
+//----3D shape helpers for rounded character
+
+function M(color, roughness = 0.7){
+return new THREE.MeshStandardMaterial ({ color, roughness});
+}
+
+function mesh(geo, mat, x, y, z, parent = scene){
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+}
+
+function box(w, h, d, mat, x, y, z, parent = scene){
+    return mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+}
+
+function cyl(rt, rb, h, mat, x, y, z, parent = scene, seg = 16){
+    return mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat, x, y, z, parent);
+}
+
+function sph(r, mat, x, y, z, parent = scene, seg = 16){
+    return mesh(new THREE.SphereGeometry(r, 16, 12), mat, x, y, z, parent)
+}
+
+//---------Player 3D model building-------
+
+const player = new THREE.Group(),
+skin = M(0xe0ac86, 0.6),
+shirtM = M(sel.shirt, 0.85),
+pantsM = M(sel.pants, 0.9),
+shoeM = M(0xf5f5f5, 0.5);
+
+const torso = cyl(0.36, 0.32, 0.85, shirtM, 0, 1.15, 0, player, 24);
+torso.scale.z = 0.65;
+cyl(0.1, 0.1, 0.15, skin, 0, 1.65, 0, player);
+
+const head = sph( 0.29, skin, 0, 1.9, 0, player);
+const hair = mesh(
+    new THREE.SphereGeometry(0.31, 20, 12, 0, Math.PI*2, 0, Math.PI*0.55),
+    M(0x2b1b12, 0.29),
+    0, 
+    1.93,
+    -0.02,
+    player,
+);
+
+sph(0.035, M(0x111111), -0.1, 1.93, 0.26, player);
+sph(0.035, M(0x111111), 0.1, 1.93, 0.26, player);
+
+function limb(x, y, r, len, mat, shoe){
+const g = new THREE.Group();
+g.position.set(x, y, 0);
+cyl(r, r*0.9, len, mat, 0, -len / 2, 0, g, 14);
+if (shoe){
+    box(0.3, 0.14, 0.44, shoeM, 0, -len, 0.07, g)
+} else sph(r*1.05, skin, 0, -len, 0, g);
+player.add(g);
+return g;
+}
+
+const lLeg = limb( -0.18, 0.75, 0.14, 0.7, pantsM, true),
+ rLeg = limb(0.18, 0.75,  0.14, 0.7, pantsM, true);
+const lArm = limb(-0.5, 1.5, 0.1, 0.7, shirtM),
+ rArm = limb(0.5, 1.5, 0.1, 0.7, shirtM);
+
+
+//wearable backpack
+const packOn = new THREE.Group();
+box(0.7, 0.85, 0.3, M(0xfb5607), 0, 1.2, -0.38, packOn);
+box(0.5, 0.4, 0.12, M(0xd94800), 0, 1.0, -0.356, packOn);
+packOn.visible = false;
+player.add(packOn);
+
+
+//player's initial position and add to scene
+
+player.position.set(-2.5, 0, -2.5);
+scene.add(player);
+
+//----KEyboard movement and item collection---//
+const keys = {};
+document.addEventListener("keydown", (e) => { keys[e.key] = true;});
+document.addEventListener("keyup", (e) => { keys[e.key] = false;});
+ 
+let collectedCount = 0;
+let walkCycle = 0;
+
+
 //Drawing the 3D scene on the browser//
 
 function animate(){
     requestAnimationFrame(animate);
+
+    const moveSpeed = 0.12*sel.speedBonus;
+    let dx = 0;
+    let dz = 0;
+
+    if(keys["ArrowLeft"] || keys["a"] || keys["A"]) dx -= moveSpeed;
+    if(keys["ArrowRight"] || keys["d"] || keys["D"]) dx += moveSpeed;
+    if(keys["ArrowUp"] || keys["w"] || keys["W"]) dz -= moveSpeed;
+    if(keys["ArrowDown"] || keys["s"] || keys["S"]) dz += moveSpeed;
+
+    player.position.x += dx;
+    player.position.z += dz;
+
+    const isMoving = dx !==0 || dz !==0;
+
+    if(isMoving){
+        player.rotation.y = Math.atan2(dx, dz);
+        WalkCycle +=0.25;
+        lLeg.rotation.x = Math.sin(walkCycle) * 0.7;
+        rLeg.rotation.x = -Math.sin(walkCycle) * 0.7;
+        lArm.rotation.x = -Math.sin(walkCycle) * 0.6;
+        lArm.rotation.x = Math.sin(walkCycle) * 0.6;
+    }else {
+        lLeg.rotation.x = 0;
+        lLeg.rotation.x = 0;
+        lArm.rotation.x = 0;
+        lArm.rotation.x = 0;
+
+    }
+
+    //keep player inside the dorm walls//
+
+    player.position.x = Math.max(-3.6, Math.min(5.1, player.position.x));
+    player.position.z = Math.max(-4.3, Math.min(5.1, player.position.z));
+
+
+    // Spin items and collect them when player walks near//
+
+    collectibles.forEach((item) => {
+        if (!item.grabbed){
+            item.mesh.rotation.y += 0.04;
+            if (player.position.distanceTo(item.mesh.position) < 1.35){
+                item.grabbed = true;
+                scene.remove(item.mesh);
+                scene.remove(item.label);
+                collectedCount++;
+
+                if (item.id === "Bag"){
+                    packOn.visible = true;
+                }
+
+                document.getElementById("itemsText").innerText = `Items: ${collectedCount} / 4 `;
+                document.getElementById("banner").innerText = `Grabbed ${item.name}! (${collectedCount} / 4)`;
+
+            }
+        }
+    });
+
+
+    // check if player reaches the green door//
+
+    if (player.position.distanceTo(exitDoor.position) < 1.7){
+        if (collectedCount === 0){
+            document.getElementById("banner").innerText = "Grab your school items before leaving your dorm!";
+            player.position.x -= 0.8;
+        
+        }else {
+        document.getElementById("banner").innerText = "Ready for Stage 2: Street Sprint!";
+
+        }
+    }
     renderer.render(scene, camera);
 }
 
