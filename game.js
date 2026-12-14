@@ -298,16 +298,16 @@ function animate(){
 
     if(isMoving){
         player.rotation.y = Math.atan2(dx, dz);
-        WalkCycle +=0.25;
+        walkCycle +=0.25;
         lLeg.rotation.x = Math.sin(walkCycle) * 0.7;
         rLeg.rotation.x = -Math.sin(walkCycle) * 0.7;
         lArm.rotation.x = -Math.sin(walkCycle) * 0.6;
-        lArm.rotation.x = Math.sin(walkCycle) * 0.6;
+        rArm.rotation.x = Math.sin(walkCycle) * 0.6;
     }else {
         lLeg.rotation.x = 0;
-        lLeg.rotation.x = 0;
+        rLeg.rotation.x = 0;
         lArm.rotation.x = 0;
-        lArm.rotation.x = 0;
+        rArm.rotation.x = 0;
 
     }
 
