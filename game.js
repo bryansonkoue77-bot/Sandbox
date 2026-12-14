@@ -270,17 +270,149 @@ scene.add(player);
 
 //----KEyboard movement and item collection---//
 const keys = {};
-document.addEventListener("keydown", (e) => { keys[e.key] = true;});
-document.addEventListener("keyup", (e) => { keys[e.key] = false;});
+document.addEventListener("keydown", (e) => { 
+    keys[e.key] = true;
+
+// stage 2 lane and jump controls//
+if (stage === 2 && !paused && !gameOver) {
+    if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && lane > -1) lane--;
+    if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && lane < 1) lane++;
+    if ((e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") && onGround){
+        jumpVel = 0.25;
+        onGround = false;
+    }
+}
+});
+
+
+
+document.addEventListener("keyup", (e) => 
+    { keys[e.key] = false;});
  
 let collectedCount = 0;
 let walkCycle = 0;
 
+//Declaring stage 2 variables----//
+
+let stage = 1;
+const diff = localStorage.getItem("busDash_diff") || "normal";
+let timeLeft = diff === "chill" ? 360 : diff ==="panic" ? 210 : 300;
+let gameOver = false;
+let paused = false;
+
+const streetGroup = new THREE.Group();
+let lane = 0;
+const laneWidth = 2.4;
+let jumpVel = 0;
+let onGround = true;
+let roadDist = 0;
+const busDist = 170;
+let boost = 1;
+let grandmaDone = false;
+const hazards = [];
+
+
+function startStage2() {
+
+    stage = 2;
+    document.getElementById("stageText").innerText = "Stage 2: Stage Sprint";
+    document.getElementById("hint").innerText = "Stage 2: Use Left/Right arrows to switch lanes and space button to jump";
+    document.getElementById("banner").innerText = "Out the door! Dodge puddles and catch the bus!";
+
+
+
+//hide dorm room adn the collected items
+scene.remove(roomGroup);
+scene.remove(doorLabel);
+collectibles.forEach((c) => {
+    scene.remove(c.mesh);
+    scene.remove(c.label);
+});
+
+//moving to morning sky and street
+
+scene.background = new THREE.Color(0x8ecae6);
+scene.add(streetGroup);
+
+player.position.set(0, 0, 0);
+player.rotation.y = Math.PI;
+
+// building the road and sidewalks
+makeBox(9, 0.4, 240, 0x2b2d42, 0, -0.2, -100, streetGroup);
+makeBox(4, 0.6, 240, 0xabd5bd, -6.5, -0.1, -100, streetGroup);
+makeBox(4, 0.6, 240, 0xabd5bd, 6.5, -0.1, -100, streetGroup);
+
+// road stripes
+
+for (let z = 0; z> -210; z -= 6){
+    makeBox(0.18, 0.05, 2.5, 0xffffff, -1.2, 0.02, z, streetGroup);
+    makeBox(0.18, 0.05, 2.5, 0xffffff, 1.2, 0.02, z, streetGroup);
+}
+
+
+//designing buildings along the road
+
+const bcolors = [0xe67d7d, 0xf4a261, 0x457aee, 0xe9cfd2, 0x2aedff];
+for(let z = -10; z> -200; z -=18){
+    const h1 = 5 + Math.random()*5;
+    makeBox(5, h1, 8, bcolors[Math.floor(Math.random() * bcolors.length)], -11.5, h1/2, z, streetGroup);
+    const h2 = 5 + Math.random()*5;
+    makeBox(5, h2, 8, bcolors[Math.floor(Math.random() * bcolors.length)], 11.5, h2/2, z, streetGroup);
+}
+
+//school bus at the finish line
+makeBox(3.4, 2.3, 6.5, 0xffd166, 0, 1.35, -busDist, streetGroup);
+makeBox(3.5, 0.8, 5.8, 0x1d3557, 0, 1.8, -busDist, streetGroup);
+
+
+// puddles and sleeping cats as obstacles//
+for(let z=-18; z> -busDist + 16; z -=14){
+    const l = Math.floor(Math.random()*3) -1;
+    const cat = Math.random() > 0.5;
+    const obs = makeBox(1.4, cat ? 0.85: 0.12, 1.2, cat ? 0xff758f : 0x00bbf9, l * laneWidth, cat? 0.42 : 0.06, z, streetGroup);
+    obs.userData = { name: cat? "sleeping cat" : "Muddy puddle", hit: false };
+    hazards.push(obs);
+} 
+
+}
+function handleGrandma(helped) {
+
+    document.getElementById("grandmaPopup").style.display = "none";
+    paused = false;
+
+    if (helped) {
+       boost = 1.6;
+        document.getElementById("banner").innerText = "Grandma blessed your exam! Speed boost!";
+        setTimeout(() =>{ boost = 1;}, 4000);
+    } else{
+        timeLeft -= 30;
+        document.getElementById("banner").innerText = "Tripped on Grandma's bag! (-30s)";
+    }
+}
 
 //Drawing the 3D scene on the browser//
 
 function animate(){
     requestAnimationFrame(animate);
+if (gameOver || paused) {renderer.render(scene, camera);
+    return;
+
+}
+    if(!gameOver && !paused){
+        timeLeft -= 0.06;
+        if (timeLeft <=0){
+            timeLeft = 0;
+            gameOver = true;
+            document.getElementById("endTitle").innerText = "Bus Left Without You!";
+            document.getElementById("endMsg").innerText = "It hit 09:00am and the Bus drive away";
+            document.getElementById("endPopup").style.display = "block";
+
+        }
+    }
+
+    if (stage === 1){
+
+    
 
     const moveSpeed = 0.12*sel.speedBonus;
     let dx = 0;
@@ -348,12 +480,75 @@ function animate(){
             player.position.x -= 0.8;
         
         }else {
-        document.getElementById("banner").innerText = "Ready for Stage 2: Street Sprint!";
-
+        startStage2();
         }
     }
-    renderer.render(scene, camera);
+    
+    } else if(stage === 2){
+        // start of the street sprint//
+        const runSpeed = 0.25* sel.speedBonus*boost;
+        player.position.z -= runSpeed;
+        roadDist += runSpeed;
+
+        walkCycle += 0.25;
+        lLeg.rotation.x = Math.sin(walkCycle)*0.7;
+        rLeg.rotation.x = -Math.sin(walkCycle)*0.7;
+        lArm.rotation.x = -Math.sin(walkCycle)*0.6;
+        rArm.rotation.x = Math.sin(walkCycle)*0.6;
+
+        //switching lanes smoothly
+        player.position.x +=((lane*laneWidth) - player.position.x)* 0.2;
+    
+
+
+    //jumpinf over obstacles
+    player.position.y += jumpVel;
+    if (player.position.y >0) jumpVel -=0.015;
+    else {player.position.y = 0; jumpVel = 0; onGround = true;}
+
+    //camera following the player
+    camera.position.set(player.position.x * 0.5, 4.3, player.position.z + 7.5);
+    camera.lookAt(player.position.x * 0.5, 1.5, player.position.z -8);
+
+    //grandma popping halfway//
+    if(!grandmaDone && roadDist > busDist * 0.5){
+        grandmaDone = true;
+        paused = true;
+        document.getElementById("grandmaPopup").style.display = "block";
+
+    }
+
+    //hiting the obstcales accross the lane
+
+    hazards.forEach((obs) => {
+        if(!obs.userData.hit && Math.abs(player.position.x - obs.position.x) < 0.9 && Math.abs(player.position.z - obs.position.z) < 0.8 && player.position.y < 0.7){
+           obs.userData.hit = true;
+           timeLeft -= 25;
+           document.getElementById("banner").innerText = `Hit a ${obs.userData.name}! (-25s)`;
+        }
+    });
+
+
+    //reach the bus
+
+    if (roadDist >= busDist){
+        gameOver = true;
+        document.getElementById("endTitle").innerText = "Caught the Bus";
+        document.getElementById("endMsg").innerText = `You made it to the exam bus with ${collectedCount}/4 items!`;
+        document.getElementById("endPopup").style.display = "block";
+    }
+    }
+    ///updating the counter
+
+const mins = Math.max(55, 60 - Math.ceil(timeLeft/60));
+const secs = (60 - (Math.floor(timeLeft) %60)) %60;
+const clockStr = timeLeft <= 0? "09:00:00" : `08:${String(mins).padStart(2, "0")} : ${String(secs).padStart(2, "0")}`;
+document.getElementById("clock").innerText = `clock: ${clockStr}`;
+
+renderer.render(scene, camera);
 }
+
+
 
 window.addEventListener("resize", () => {
     camera.aspect = window.innerWidth / window.innerHeight;
