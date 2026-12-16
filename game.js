@@ -296,11 +296,25 @@ let walkCycle = 0;
 
 let stage = 1;
 const diff = localStorage.getItem("busDash_diff") || "normal";
-let timeLeft = diff === "chill" ? 360 : diff ==="panic" ? 210 : 300;
+
+const diffSettings = {
+    chill: { time: 360, startBusSpeed: 0.31, busAccel: 0.0003, clockRate: 0.25},
+    normal: { time: 300, startBusSpeed: 0.35, busAccel: 0.0004, clockRate: 0.25},
+    panic: { time: 210, startBusSpeed: 0.39, busAccel: 0.0005, clockRate: 0.16}
+};
+const currentDiff = diffSettings[diff] || diffSettings.normal;
+
+let timeLeft = currentDiff.time;
 let gameOver = false;
 let paused = false;
 
 const streetGroup = new THREE.Group();
+const busGroup = new THREE.Group();
+let busZ = -170;
+let busLeaving = false;
+let busSpeed = 0;
+let streak = 0;
+
 let lane = 0;
 const laneWidth = 2.4;
 let jumpVel = 0;
@@ -310,6 +324,7 @@ const busDist = 170;
 let boost = 1;
 let grandmaDone = false;
 const hazards = [];
+
 
 
 function startStage2() {
@@ -338,13 +353,13 @@ player.position.set(0, 0, 0);
 player.rotation.y = Math.PI;
 
 // building the road and sidewalks
-makeBox(9, 0.4, 240, 0x2b2d42, 0, -0.2, -100, streetGroup);
-makeBox(4, 0.6, 240, 0xabd5bd, -6.5, -0.1, -100, streetGroup);
-makeBox(4, 0.6, 240, 0xabd5bd, 6.5, -0.1, -100, streetGroup);
+makeBox(9, 0.4, 660, 0x2b2d42, 0, -0.2, -300, streetGroup);
+makeBox(4, 0.6, 660, 0xabd5bd, -6.5, -0.1, -300, streetGroup);
+makeBox(4, 0.6, 660, 0xabd5bd, 6.5, -0.1, -300, streetGroup);
 
 // road stripes
 
-for (let z = 0; z> -210; z -= 6){
+for (let z = 0; z> -600; z -= 6){
     makeBox(0.18, 0.05, 2.5, 0xffffff, -1.2, 0.02, z, streetGroup);
     makeBox(0.18, 0.05, 2.5, 0xffffff, 1.2, 0.02, z, streetGroup);
 }
@@ -353,20 +368,23 @@ for (let z = 0; z> -210; z -= 6){
 //designing buildings along the road
 
 const bcolors = [0xe67d7d, 0xf4a261, 0x457aee, 0xe9cfd2, 0x2aedff];
-for(let z = -10; z> -200; z -=18){
+for(let z = -10; z> -580; z -=18){
     const h1 = 5 + Math.random()*5;
     makeBox(5, h1, 8, bcolors[Math.floor(Math.random() * bcolors.length)], -11.5, h1/2, z, streetGroup);
     const h2 = 5 + Math.random()*5;
     makeBox(5, h2, 8, bcolors[Math.floor(Math.random() * bcolors.length)], 11.5, h2/2, z, streetGroup);
 }
 
-//school bus at the finish line
-makeBox(3.4, 2.3, 6.5, 0xffd166, 0, 1.35, -busDist, streetGroup);
-makeBox(3.5, 0.8, 5.8, 0x1d3557, 0, 1.8, -busDist, streetGroup);
-
+//moving school bus at the finish line
+busGroup.position.set(0, 0, busZ);
+makeBox(3.4, 2.3, 6.5, 0xffd166, 0, 1.35, 0, busGroup);
+makeBox(3.5, 0.8, 5.8, 0x1d3557, 0, 1.8, 0, busGroup);
+makeBox(3.6, 0.7, 0.7, 0x111111, 0, 0.35, 2, busGroup);
+makeBox(3.6, 0.7, 0.7, 0x111111, 0, 0.35, -2, busGroup);
+streetGroup.add(busGroup);
 
 // puddles and sleeping cats as obstacles//
-for(let z=-18; z> -busDist + 16; z -=14){
+for(let z=-18; z> -550; z -=11){
     const l = Math.floor(Math.random()*3) -1;
     const cat = Math.random() > 0.5;
     const obs = makeBox(1.4, cat ? 0.85: 0.12, 1.2, cat ? 0xff758f : 0x00bbf9, l * laneWidth, cat? 0.42 : 0.06, z, streetGroup);
@@ -399,9 +417,10 @@ if (gameOver || paused) {renderer.render(scene, camera);
 
 }
     if(!gameOver && !paused){
-        timeLeft -= 0.06;
+        timeLeft -= currentDiff.clockRate;
         if (timeLeft <=0){
             timeLeft = 0;
+            document.getElementById("clock").innerText = "Clock: 09:00:00";
             gameOver = true;
             document.getElementById("endTitle").innerText = "Bus Left Without You!";
             document.getElementById("endMsg").innerText = "It hit 09:00am and the Bus drive away";
@@ -485,12 +504,17 @@ if (gameOver || paused) {renderer.render(scene, camera);
     }
     
     } else if(stage === 2){
-        // start of the street sprint//
-        const runSpeed = 0.25* sel.speedBonus*boost;
-        player.position.z -= runSpeed;
-        roadDist += runSpeed;
+        // start of the street sprint and sprints faster 
+       streak += 0.0015;
+       const momentumBonus = Math.min(0.18, streak);
+       const runSpeed = (0.22 + momentumBonus)* sel.speedBonus*boost;
 
-        walkCycle += 0.25;
+       player.position.z -= runSpeed;
+       roadDist += runSpeed;
+
+       //animate arms and legs faster as momentum builds
+       
+        walkCycle += 0.25 + momentumBonus;
         lLeg.rotation.x = Math.sin(walkCycle)*0.7;
         rLeg.rotation.x = -Math.sin(walkCycle)*0.7;
         lArm.rotation.x = -Math.sin(walkCycle)*0.6;
@@ -510,28 +534,42 @@ if (gameOver || paused) {renderer.render(scene, camera);
     camera.position.set(player.position.x * 0.5, 4.3, player.position.z + 7.5);
     camera.lookAt(player.position.x * 0.5, 1.5, player.position.z -8);
 
+    // Bus starts drinving away as the player approches
+    if (!busLeaving && player.position.z - busZ < 30){
+        busLeaving = true;
+        busSpeed = currentDiff.startBusSpeed;
+        document.getElementById("banner").innerText = "The bus is driving away! Sprint to catch it!";
+    }
+    if (busLeaving){
+        busSpeed = Math.min(currentDiff.startBusSpeed + 0.10, busSpeed + currentDiff.busAccel);
+        busZ -= busSpeed;
+        busGroup.position.z = busZ;
+    }
+
     //grandma popping halfway//
-    if(!grandmaDone && roadDist > busDist * 0.5){
+    if(!grandmaDone && roadDist > 85){
         grandmaDone = true;
         paused = true;
         document.getElementById("grandmaPopup").style.display = "block";
 
     }
 
-    //hiting the obstcales accross the lane
+    //hiting the obstcales accross the lane and reseting sprint momentum
 
     hazards.forEach((obs) => {
         if(!obs.userData.hit && Math.abs(player.position.x - obs.position.x) < 0.9 && Math.abs(player.position.z - obs.position.z) < 0.8 && player.position.y < 0.7){
            obs.userData.hit = true;
-           timeLeft -= 25;
-           document.getElementById("banner").innerText = `Hit a ${obs.userData.name}! (-25s)`;
+           streak = 0;
+           timeLeft -= 15;
+           document.getElementById("banner").innerText = `Hit a ${obs.userData.name}! Momentum lost!(-15s)`;
         }
     });
 
 
-    //reach the bus
+    //win if you reach the bus else lose
 
-    if (roadDist >= busDist){
+    const gapToBus = player.position.z - busZ;
+    if (gapToBus <= 4.5){
         gameOver = true;
         document.getElementById("endTitle").innerText = "Caught the Bus";
         document.getElementById("endMsg").innerText = `You made it to the exam bus with ${collectedCount}/4 items!`;
@@ -547,7 +585,6 @@ document.getElementById("clock").innerText = `clock: ${clockStr}`;
 
 renderer.render(scene, camera);
 }
-
 
 
 window.addEventListener("resize", () => {
