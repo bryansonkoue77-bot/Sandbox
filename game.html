@@ -6,14 +6,28 @@
         <link rel="stylesheet" href="game.css">
     </head>
  <body> 
+   <div id ="flashOverlay"></div>
     <!--GAMEPLAY HUD--> 
 
  <div id="hud">
     <span id="clock">Clock: 08:55:00</span>
     <span id="stageText">Stage 1: Dorm Room</span>
-    <span id="itemsText">Items: 0 / 4</span>
- </div> 
 
+ <span id = "checklist">
+ <span id="icon-ID" class="item-icon">🪪</span>
+ <span id ="icon-Pen" class="item-icon">✏️</span>
+ <span id ="icon-Bag" class="item-icon">🎒</span>
+ <span id ="icon-Shoe" class="item-icon">👟</span>
+ </span>
+
+ <span id="heartsDisplay">❤️❤️❤️</span>
+
+ <!---bus distance bar-->
+ <span id ="chaseHud" style ="display: none">
+   <div class ="bar-wrap"><div id ="momentumFill"></div></div>
+   <span id ="busDistText">35m ahead</span>
+ </span>
+ </div>
  <div id="banner"> You woke up late! Grab your 4 items and reach the door</div>
  <div id="hint"><b>Stage 1:</b> Use arrow keys or WASD to run around and pick up the items </div> 
  <div id="grandmaPopup" class="popup">
@@ -25,6 +39,10 @@
 
  </div>
 </div>
+
+
+<!---screen clash overlay for hits, pickups and Grandma boost-->
+
 <!--end game popup-->
 <div id="endPopup" class="popup">
     <h2 id="endTitle">Result</h2> 
@@ -35,4 +53,3 @@
 <script src="game.js"></script>
  </body>
 </html>
-<!-- the next step is to design the streets for the second satge of the game-->

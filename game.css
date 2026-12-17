@@ -104,3 +104,41 @@ button.good{
     background: #06d6a0;
     color: #111;
 }
+#flashOverlay{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+    z-index: 15;
+
+}
+.item-icon {
+    opacity: 0.25;
+    filter:grayscale(100%);
+    transition: 0.2s;
+    font-size: 18px;
+}
+.item-icon.lit{
+    opacity: 1;
+    filter: none;
+    transform: scale(1.15);
+}
+#chaseHud{
+    align-items: center;
+    gap: 10px;
+}
+.bar-wrap{
+    width: 80px;
+    height: 10px;
+    background: #0f172a;
+    border: 1px solid #ffd166;
+    border-radius: 6px;
+    overflow: hidden;
+}
+#momentumFill{
+    width: 0%;
+    height: 100%;
+    background: #06d6a0;
+    transition: width 0.1s;
+}

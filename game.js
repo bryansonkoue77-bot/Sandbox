@@ -6,6 +6,9 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 camera.position.set(1.5,11.5,11.5);
 camera.lookAt(0, 0.5, -0.5); 
 
+let shakeTime = 0;
+
+
 const renderer = new THREE.WebGLRenderer({ antialias: true});
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -298,12 +301,14 @@ let stage = 1;
 const diff = localStorage.getItem("busDash_diff") || "normal";
 
 const diffSettings = {
-    chill: { time: 360, startBusSpeed: 0.31, busAccel: 0.0003, clockRate: 0.25},
-    normal: { time: 300, startBusSpeed: 0.35, busAccel: 0.0004, clockRate: 0.25},
-    panic: { time: 210, startBusSpeed: 0.39, busAccel: 0.0005, clockRate: 0.16}
+    chill: { time: 360, startBusSpeed: 0.31, busAccel: 0.0005, clockRate: 0.25},
+    normal: { time: 300, startBusSpeed: 0.35, busAccel: 0.0005, clockRate: 0.25},
+    panic: { time: 210, startBusSpeed: 0.39, busAccel: 0.0004, clockRate: 0.16}
 };
 const currentDiff = diffSettings[diff] || diffSettings.normal;
 
+let muted = localStorage.getItem("busDash_Sound") === "false";
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let timeLeft = currentDiff.time;
 let gameOver = false;
 let paused = false;
@@ -324,6 +329,42 @@ const busDist = 170;
 let boost = 1;
 let grandmaDone = false;
 const hazards = [];
+
+//sound and vibration effects
+function playTone(freq, duration, type ="sine"){
+    if (muted) return;
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+//screen flash 
+
+
+function flashScreen(color){
+    const overlay = document.getElementById("flashOverlay");
+    overlay.style.backgroundColor = color;
+    overlay.style.opacity = "0.45";
+    setTimeout(() => { overlay.style.opacity = "0";}, 120);
+}
+
+
+//heart setup 
+let hearts = diff === "chill" ? 4 : diff ==="panic" ? 2 : 3;
+
+function updateHearts(){
+    document.getElementById("heartsDisplay").innerText = "❤️".repeat(Math.max(0, hearts));
+}
+updateHearts();
+
 
 
 
@@ -482,12 +523,17 @@ if (gameOver || paused) {renderer.render(scene, camera);
                 if (item.id === "Bag"){
                     packOn.visible = true;
                 }
-
-                document.getElementById("itemsText").innerText = `Items: ${collectedCount} / 4 `;
                 document.getElementById("banner").innerText = `Grabbed ${item.name}! (${collectedCount} / 4)`;
 
+            
+            const iconEl = document.getElementById("icon-" + item.id);
+if(iconEl) iconEl.classList.add ("lit");
+
+playTone(680, 0.12);
+flashScreen("#06d6a0");
             }
         }
+
     });
 
 
@@ -500,6 +546,7 @@ if (gameOver || paused) {renderer.render(scene, camera);
         
         }else {
         startStage2();
+        document.getElementById("chaseHud").style.display = "flex";
         }
     }
     
@@ -511,6 +558,12 @@ if (gameOver || paused) {renderer.render(scene, camera);
 
        player.position.z -= runSpeed;
        roadDist += runSpeed;
+
+       const pct = Math.min(100, Math.round((momentumBonus / 0.23)*100));
+       document.getElementById("momentumFill").style.width = pct + "%";
+    
+       const metersAhead = Math.max(0, Math.round(player.position.z - busZ));
+       document.getElementById("busDistText").innerText = `${metersAhead} m ahead`;
 
        //animate arms and legs faster as momentum builds
        
@@ -533,6 +586,12 @@ if (gameOver || paused) {renderer.render(scene, camera);
     //camera following the player
     camera.position.set(player.position.x * 0.5, 4.3, player.position.z + 7.5);
     camera.lookAt(player.position.x * 0.5, 1.5, player.position.z -8);
+
+    if (shakeTime > 0){
+    shakeTime--;
+    camera.position.x += (Math.random() -0.5) * 0.4;
+    camera.position.y += (Math.random() -0.5) * 0.4;
+}
 
     // Bus starts drinving away as the player approches
     if (!busLeaving && player.position.z - busZ < 30){
@@ -562,7 +621,27 @@ if (gameOver || paused) {renderer.render(scene, camera);
            streak = 0;
            timeLeft -= 15;
            document.getElementById("banner").innerText = `Hit a ${obs.userData.name}! Momentum lost!(-15s)`;
+        
+        obs.userData.hit = true;
+        streak = 0;
+        hearts--;
+        timeLeft -= 10;
+        updateHearts();
+        flashScreen("#ef476f");
+        shakeTime = 15;
+        playTone (150, 0.25, "sawtooth");
+
+        if(hearts <= 0){
+            gameOver = true;
+            document.getElementById("endTitle").innerText = "Out of hearts";
+            document.getElementById("endMsg").innerText = "You tripped too amny times on your way to catch the bus";
+            document.getElementById("endPopup").style.display = "block";
+
+        }else {
+            document.getElementById("banner").innerText = ` Tripped 0n ${obs.userData.name}! -1 Heart`;
+
         }
+    }
     });
 
 
