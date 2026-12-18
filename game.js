@@ -2,8 +2,8 @@
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x161625);
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(1.5,11.5,11.5);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(-2.5, 3.0, 1.5);
 camera.lookAt(0, 0.5, -0.5); 
 
 let shakeTime = 0;
@@ -65,7 +65,9 @@ makeBox(5.2, 0.05, 4.0, 0x38b2a3, 0.6, 0.03, 0.8, roomGroup);
 //back and left walls 
 makeBox(12.4, 4.4, 0.3,  0xe9d8a6, 0, 2.1, -6.0, roomGroup); //back wall
 makeBox(0.3, 4.4, 12.4,  0xd9c596, -6.0, 2.1, 0, roomGroup); //left wall
-
+makeBox(0.3, 4.4, 12.4, 0xd9c596, 6.0, 2.1, 0, roomGroup);//right wall
+makeBox(12.4, 4.4, 0.3, 0xe9d8a6, 0, 2.1, 6.0, roomGroup);//fromt wall
+makeBox(12.4, 0.3, 12.4, 0xf8f9fa, 0, 4.35, 0, roomGroup);// Ceiling
 //morning window on the back wall
 
 makeBox(2.4, 1.8, 0.15,  0x6d4c41, 3.2, 2.5, -5.85, roomGroup);
@@ -507,7 +509,12 @@ if (gameOver || paused) {renderer.render(scene, camera);
 
     player.position.x = Math.max(-3.6, Math.min(5.1, player.position.x));
     player.position.z = Math.max(-4.3, Math.min(5.1, player.position.z));
+    
+    const camX = Math.max(-5.2, Math.min(5.2, player.position.x));
+    const camZ = Math.max(-5.2, Math.min(5.6, player.position.z + 5.2));
 
+    camera.position.lerp(new THREE.Vector3(camX, 3.7, camZ), 0.1);
+    camera.lookAt(player.position.x, 1.1, player.position.z -1.0);
 
     // Spin items and collect them when player walks near//
 
