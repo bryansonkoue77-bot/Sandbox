@@ -317,7 +317,7 @@ let paused = false;
 
 const streetGroup = new THREE.Group();
 const busGroup = new THREE.Group();
-let busZ = -170;
+let busZ = -35;
 let busLeaving = false;
 let busSpeed = 0;
 let streak = 0;
@@ -419,6 +419,7 @@ for(let z = -10; z> -580; z -=18){
 }
 
 //moving school bus at the finish line
+busZ = -35;
 busGroup.position.set(0, 0, busZ);
 makeBox(3.4, 2.3, 6.5, 0xffd166, 0, 1.35, 0, busGroup);
 makeBox(3.5, 0.8, 5.8, 0x1d3557, 0, 1.8, 0, busGroup);
@@ -439,6 +440,7 @@ for(let z=-18; z> -550; z -=11){
 function handleGrandma(helped) {
 
     document.getElementById("grandmaPopup").style.display = "none";
+    document.getElementById("banner").style.display = "block";
     paused = false;
 
     if (helped) {
@@ -450,6 +452,105 @@ function handleGrandma(helped) {
         document.getElementById("banner").innerText = "Tripped on Grandma's bag! (-30s)";
     }
 }
+
+const maxHearts = hearts;
+
+const failExcuses = [
+    "Grandma (the mafia one) held my exam pen hostage.",
+  "A sleeping street cat blocked the entire sidewalk.",
+  "My left shoe decided to stay in the dorm room.",
+  "I stopped to help an old lady cross the road and lost track of time."
+];
+
+const winNotes = [
+    "Made it to the exam bus with time to spare",
+    "Out-sprinted the entire neighborhood and caught the bus",
+    "Even Grandma is proud of that spirit"
+];
+
+function launchConfetti(){
+    const box = document.getElementById("confettiBox");
+    box.innerHTML ="";
+    const colors = ["#ffd166", "#06d6a0", "#ef476f", "#4cc9f0", "#9b5de5"];
+
+
+    for (let i = 0; i< 80; i++){
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left= (Math.random() * 100) + "vw";
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2.2 + Math.random() * 2.5) + "s";
+        piece.style.animationDelay = (Math.random() * 0.8) + "s";
+        box.appendChild(piece);
+    }
+}
+
+function showEndScreen(win, reasonText){
+    if (gameOver) return;
+    gameOver = true;
+
+    document.getElementById("banner").style.display = "none";
+    document.getElementById("hint").style.display = "none";
+
+    let wins = parseInt(sessionStorage.getItem("busDash_wins") || "0", 10);
+    let fails = parseInt(sessionStorage.getItem("busDash_fails") || "0", 10);
+    let attempts = parseInt(sessionStorage.getItem("busDash_attempts") || "1", 10);
+
+    if (win) wins++;
+    else fails++;
+
+    sessionStorage.setItem("busDash_wins", wins);
+    sessionStorage.setItem("busDash_fails", fails);
+    sessionStorage.setItem("busDash_attempts", attempts + 1);
+
+    const total = wins + fails;
+    const failRate = Math.round((fails / total)*100);
+
+
+    //setting title, color and confetti
+
+    const titleEl = document.getElementById("endBigTitle");
+    if (win) {
+        titleEl.innerHTML = "YOU<br>MADE IT";
+        titleEl.classList.add("win");
+        playTone(760, 0.35, "triangle");
+        launchConfetti();
+    } else {
+        titleEl.innerHTML = "GAME<br>OVER";
+        titleEl.classList.remove("win");
+        playTone(130, 0.4, "sawtooth");
+    }
+
+    document.getElementById("endReason").innerText = reasonText;
+
+    //fill al four stat cards
+
+    const modeLabel = diff === "chill" ? "Easy" : diff === "panic" ? "Hard" : "Medium";
+
+    document.getElementById("statDist").innerText = Math.round(roadDist) + " m";
+    document.getElementById("statItems").innerText = `${collectedCount} / 4`;
+    document.getElementById("statLives").innerText = `${Math.max(0, hearts)} / ${maxHearts}`;
+    document.getElementById("statMode").innerText = modeLabel;
+    
+    //random excuse 
+    if(win) {
+        const note = winNotes[Math.floor(Math.random() * winNotes.length)];
+        document.getElementById("teacherNote").innerText = `Exam status: "${note}"`;
+
+    }else{
+        const excuse = failExcuses[Math.floor(Math.random() * failExcuses.length)];
+        document.getElementById("teacherNote").innerText = `Exam status: "${excuse}"`;
+
+    }
+
+    //update seession and retry button
+    document.getElementById("sessionStats").innerText = `session: ${wins} wins · ${fails} fails (${failRate}% fail rate)`;
+    document.getElementById("retryBtn").innerText = `Try Again (Attempts #${attempts + 1})`;
+
+    //endscreen
+    document.getElementById("endScreen").style.display = "flex";
+}   
+ 
 
 //Drawing the 3D scene on the browser//
 
@@ -464,11 +565,7 @@ if (gameOver || paused) {renderer.render(scene, camera);
         if (timeLeft <=0){
             timeLeft = 0;
             document.getElementById("clock").innerText = "Clock: 09:00:00";
-            gameOver = true;
-            document.getElementById("endTitle").innerText = "Bus Left Without You!";
-            document.getElementById("endMsg").innerText = "It hit 09:00am and the Bus drive away";
-            document.getElementById("endPopup").style.display = "block";
-
+           showEndScreen(false, "⏰ TIME'S UP! It hit 09:00 AM and the bus drove away.");
         }
     }
 
@@ -617,12 +714,12 @@ flashScreen("#06d6a0");
         grandmaDone = true;
         paused = true;
         document.getElementById("grandmaPopup").style.display = "block";
-
+        document.getElementById("banner").style.display = "none";
     }
 
     //hiting the obstcales accross the lane and reseting sprint momentum
 
-    hazards.forEach((obs) => {
+     hazards.forEach((obs) => {
         if(!obs.userData.hit && Math.abs(player.position.x - obs.position.x) < 0.9 && Math.abs(player.position.z - obs.position.z) < 0.8 && player.position.y < 0.7){
            obs.userData.hit = true;
            streak = 0;
@@ -639,11 +736,7 @@ flashScreen("#06d6a0");
         playTone (150, 0.25, "sawtooth");
 
         if(hearts <= 0){
-            gameOver = true;
-            document.getElementById("endTitle").innerText = "Out of hearts";
-            document.getElementById("endMsg").innerText = "You tripped too amny times on your way to catch the bus";
-            document.getElementById("endPopup").style.display = "block";
-
+           showEndScreen(false, "WIPED OUT! Every heart gone on the street.");
         }else {
             document.getElementById("banner").innerText = ` Tripped 0n ${obs.userData.name}! -1 Heart`;
 
@@ -656,12 +749,11 @@ flashScreen("#06d6a0");
 
     const gapToBus = player.position.z - busZ;
     if (gapToBus <= 4.5){
-        gameOver = true;
-        document.getElementById("endTitle").innerText = "Caught the Bus";
-        document.getElementById("endMsg").innerText = `You made it to the exam bus with ${collectedCount}/4 items!`;
-        document.getElementById("endPopup").style.display = "block";
-    }
-    }
+        showEndScreen(true, "CAUGHT THE BUS! You leaped on board just in time!");
+    }else if (gapToBus > 165 || player.position.z < -570) {
+    showEndScreen(false, "LEFT BEHIND! The exam bus sped out of reach.");
+     }
+}
     ///updating the counter
 
 const mins = Math.max(55, 60 - Math.ceil(timeLeft/60));

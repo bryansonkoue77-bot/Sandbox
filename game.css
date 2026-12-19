@@ -57,17 +57,18 @@ text-align: center;
 
 .popup {
     display: none;
-    position: absolute;
-    top:15%;
+    position: fixed;
+    top:50%;
     left: 50%;
     transform: translate(-50%, -50%);
     background: #1a1a2e;
     border: 3px solid #06d6a0;
-    border-radius: 16px;
-    padding: 24px;
-    width: 340px;
+    border-radius: 20px;
+    padding: 28px 32px;
+    width: 90%;
     text-align: center;
-    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+    z-index: 30;
     pointer-events: auto; /* enables clicking inside popups */
 }
 
@@ -141,4 +142,146 @@ button.good{
     height: 100%;
     background: #06d6a0;
     transition: width 0.1s;
+}
+#endScreen{
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 14, 28, 0.84);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    padding: 20px;
+}
+.end-content{
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 560px;
+}
+.arcade-title{
+    font-size: 68px;
+    font-weight: 900;
+    line-height: 0.95;
+    margin: 0 0 16px;
+    color: #ef476f;
+    text-shadow: 4px 4px 0px #06d6a0;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+.arcade-title.win{
+    color: #06d6a0;
+    text-shadow: 4px 4px 0px #ffd166;
+
+}
+
+.end-subtitle{
+    font-size: 16px;
+    color: #f1faee;
+    margin: 0 0 22px;
+
+}
+.stats-grid{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.stat-box{
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px
+}
+
+.stat-label{
+    font-size: 12px;
+    color: #a8dadc;
+}
+
+.stat-val{
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+
+}
+.teacher-excuse{
+    font-size: 14px;
+    color: #ffd166;
+    margin: 0 0 10px;
+    font-style: italic;
+}
+
+.session-line{
+    font-size: 12px;
+    color: #a8dadc;
+    margin: 0 0 22px;
+}
+.end-btn-row{
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+}
+
+.btn-retry{
+    background: #06d6a0;
+    color: #111;
+    border: none;
+    padding: 13px 22px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.btn-menu{
+    background: #ef476f;
+    color: white;
+    border: none;
+    padding: 13px 22px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.btn-retry:hover, .btn-menu:hover {
+    transform: scale(1.04);
+}
+
+/*falling confetti annimation */
+
+#confettiBox{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.confetti-piece{
+    position: absolute;
+    top: -20px;
+    width: 10px;
+    height: 16px;
+    border-radius: 3px;
+    animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall{
+    0% {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0.9;
+    }
 }

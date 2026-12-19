@@ -43,12 +43,45 @@
 
 <!---screen clash overlay for hits, pickups and Grandma boost-->
 
-<!--end game popup-->
-<div id="endPopup" class="popup">
-    <h2 id="endTitle">Result</h2> 
-    <p id="endMsg">Message</p>
-    <button class=" action good" onclick="window.location.href='index.html'">Back to Menu</button>
+<!---end screen (game over and win)-->
+<div id ="endScreen">
+   <div id ="confettiBox"></div>
+   <div class = "end-content">
+      <h1 id = "endBigTitle" class ="arcade-title">Game Over</h1>
+      <p id ="endReason" class="end-subtitle">Out of lifes</p>
+
+      <div class="stats-grid">
+         <div class="stat-box">
+            <span class ="stat-label">Distance</span>
+            <span id ="statDist" class ="stat-val">0 m</span>
+         </div>
+         <div class ="stat-box">
+            <span class ="stat-label">Items</span>
+            <span id ="statItems" class ="stat-val">0 / 4</span>
+         </div>
+         <div class ="stat-box">
+            <span class ="stat-label">Lives left</span>
+            <span id ="statLives" class="stat-val">0 / 3</span>
+         </div>
+         <div class="stat-box">
+            <span class="stat-label">Mode</span>
+            <span id ="statMode" class="stat-val">Medium</span>
+         </div>
+      </div>
+  
+         <p id ="teacherNote" class="teacher-excuse">
+            Excuse for your teacher: "A stray cat demanded belly rubs on the sidewalk"
+        </p>
+          <p id="sessionStats" class="session-line">Sessions: 0 wins · 1 fail (100% fail rate)</p>
+
+         <div class="end-btn-row">
+          <button id="retryBtn" class="btn-retry" onclick="location.reload()">Try Again</button>
+          <button class="btn-menu" onclick="window.location.href='index.html'">Main Menu</button>
+         </div>
+  </div>
 </div>
+
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="game.js"></script>
  </body>
